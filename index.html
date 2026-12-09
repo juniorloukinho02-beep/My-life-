@@ -1,0 +1,404 @@
+```html
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Cleny — I Love You</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #ffffff;
+      overflow: hidden;
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 38%, #160208 0%, #000000 65%);
+      overflow: hidden;
+    }
+
+    #heartCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .love-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .credits-viewport {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      width: min(92vw, 680px);
+      height: clamp(140px, 27vh, 250px);
+      overflow: hidden;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 20%,
+        rgba(0, 0, 0, 1) 80%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 20%,
+        rgba(0, 0, 0, 1) 80%,
+        transparent 100%
+      );
+    }
+
+    .credits-track {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 0 16px;
+      animation: scrollCredits 24s linear -3.5s infinite;
+    }
+
+    .credits-track.paused {
+      animation-play-state: paused;
+    }
+
+    .credit-line {
+      font-size: clamp(0.95rem, 2.3vw, 1.25rem);
+      line-height: 1.5;
+      color: #ffb3c6;
+      text-shadow: 0 0 10px rgba(255, 42, 85, 0.55);
+      letter-spacing: 0.02em;
+    }
+
+    .credit-line.highlight {
+      font-size: clamp(1.05rem, 2.6vw, 1.4rem);
+      font-weight: 700;
+      color: #ff4d79;
+      text-shadow: 0 0 14px rgba(255, 30, 86, 0.85);
+    }
+
+    .credit-heart {
+      margin-top: 10px;
+      font-size: clamp(1rem, 2.4vw, 1.3rem);
+      color: #ff2a55;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 12px rgba(255, 42, 85, 0.9);
+    }
+
+    @keyframes scrollCredits {
+      0% {
+        transform: translateY(105%);
+      }
+      100% {
+        transform: translateY(-105%);
+      }
+    }
+
+    .control-btn {
+      position: absolute;
+      right: 16px;
+      bottom: 14px;
+      z-index: 10;
+      padding: 6px 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.78rem;
+      color: rgba(255, 179, 198, 0.85);
+      background: rgba(255, 30, 86, 0.12);
+      border: 1px solid rgba(255, 77, 121, 0.35);
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .control-btn:hover,
+    .control-btn:focus-visible {
+      opacity: 1;
+      background: rgba(255, 30, 86, 0.28);
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="heartCanvas" aria-label="Coração animado feito de I love you"></canvas>
+
+    <div class="love-label" aria-hidden="false">I Love You</div>
+
+    <section class="credits-viewport" aria-label="Mensagem em créditos para Cleny">
+      <div class="credits-track" id="creditsTrack">
+        <p class="credit-line highlight">Cleny, amor da minha vida</p>
+        <p class="credit-line">eu sei que cometi um erro</p>
+        <p class="credit-line">e não consigo me perdoar,</p>
+        <p class="credit-line">eu msm não consigo me perdoar</p>
+        <p class="credit-line">a mim msm próprio.</p>
+        <p class="credit-line">Cometi um erro que eu msm próprio</p>
+        <p class="credit-line">não gostei.</p>
+        <p class="credit-line highlight">Eu te amo e sempre amei</p>
+        <p class="credit-line">e peço desculpa mor,</p>
+        <p class="credit-line">peço que me perdões</p>
+        <p class="credit-line highlight">e que nossos sonhos se realize.</p>
+        <p class="credit-heart">♥ I Love You ♥</p>
+      </div>
+    </section>
+
+    <button id="toggleCredits" class="control-btn" type="button" aria-label="Pausar ou continuar créditos">
+      Pausar créditos
+    </button>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("heartCanvas");
+      const ctx = canvas.getContext("2d");
+      const creditsTrack = document.getElementById("creditsTrack");
+      const toggleBtn = document.getElementById("toggleCredits");
+
+      const COLORS = [
+        "#ff1e56",
+        "#ff2a55",
+        "#ff4d79",
+        "#ff6b93",
+        "#ff85a1",
+        "#e6194b"
+      ];
+
+      function heartPoint(t) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+        return { x, y };
+      }
+
+      const GLOW_POINTS = [];
+      for (let i = 0; i < 360; i++) {
+        const t = (2 * Math.PI * i) / 360;
+        GLOW_POINTS.push(heartPoint(t));
+      }
+
+      const WORD_LAYERS = [
+        { scale: 1.0, count: 44, fontSize: 11, alpha: 0.95 },
+        { scale: 0.86, count: 36, fontSize: 10, alpha: 0.9 },
+        { scale: 0.72, count: 28, fontSize: 9.5, alpha: 0.85 },
+        { scale: 0.58, count: 20, fontSize: 9, alpha: 0.78 }
+      ];
+
+      const wordNodes = [];
+      WORD_LAYERS.forEach((layer, layerIdx) => {
+        for (let i = 0; i < layer.count; i++) {
+          wordNodes.push({
+            baseT: (2 * Math.PI * i) / layer.count,
+            scale: layer.scale,
+            fontSize: layer.fontSize,
+            alpha: layer.alpha,
+            color: COLORS[(i + layerIdx) % COLORS.length],
+            speed: layerIdx % 2 === 0 ? 0.0045 : -0.0035
+          });
+        }
+      });
+
+      const SPARKLE_COUNT = 90;
+      const sparkles = [];
+
+      let width = 0;
+      let height = 0;
+      let centerX = 0;
+      let centerY = 0;
+      let baseScale = 10;
+      let tick = 0;
+      let animationFrameId = null;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        centerX = width / 2;
+        centerY = height * 0.34;
+        baseScale = Math.min(width / 46, height / 56);
+      }
+
+      function resetSparkle(sp) {
+        const node = wordNodes[Math.floor(Math.random() * wordNodes.length)];
+        const p = heartPoint(node.baseT);
+        const pulse = 1 + 0.05 * Math.sin(tick * 0.08);
+        const s = baseScale * node.scale * pulse;
+
+        sp.x = centerX + p.x * s + (Math.random() * 24 - 12);
+        sp.y = centerY + p.y * s + (Math.random() * 24 - 12);
+        sp.vx = Math.random() * 0.8 - 0.4;
+        sp.vy = -(Math.random() * 0.9 + 0.3);
+        sp.maxLife = Math.floor(Math.random() * 40 + 20);
+        sp.life = sp.maxLife;
+        sp.size = Math.random() * 2 + 1.5;
+        sp.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        return sp;
+      }
+
+      for (let i = 0; i < SPARKLE_COUNT; i++) {
+        sparkles.push({});
+      }
+
+      function drawGlow(pulse) {
+        const glowScale = baseScale * (1.03 + 0.05 * pulse);
+        const red = Math.floor(200 + 55 * pulse);
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (let layer = 0; layer < 5; layer++) {
+          const lineWidth = 1 + (5 - layer) * 2;
+          const alpha = 0.05 + layer * 0.06;
+          ctx.strokeStyle = `rgba(${red}, 20, 60, ${alpha})`;
+          ctx.lineWidth = lineWidth;
+
+          ctx.beginPath();
+          for (let i = 0; i < GLOW_POINTS.length; i++) {
+            const pt = GLOW_POINTS[i];
+            const px = centerX + pt.x * glowScale;
+            const py = centerY + pt.y * glowScale;
+            if (i === 0) {
+              ctx.moveTo(px, py);
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawWords(pulse) {
+        const scaleFactor = baseScale * (1 + 0.05 * pulse);
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i < wordNodes.length; i++) {
+          const node = wordNodes[i];
+          const t = node.baseT + tick * node.speed;
+          const pt = heartPoint(t);
+          const px = centerX + pt.x * scaleFactor * node.scale;
+          const py = centerY + pt.y * scaleFactor * node.scale;
+
+          const responsiveSize = Math.max(
+            7,
+            Math.round((node.fontSize * baseScale) / 11)
+          );
+          ctx.font = `600 ${responsiveSize}px "Courier New", monospace`;
+          ctx.globalAlpha = node.alpha;
+          ctx.fillStyle = node.color;
+          ctx.fillText("I love you", px, py);
+        }
+        ctx.restore();
+      }
+
+      function drawTitle(pulse) {
+        const titleY = centerY + baseScale * 17.5 + 28;
+        const fontSize = Math.max(20, Math.round(baseScale * 2.3));
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `600 ${fontSize}px "Georgia", "Times New Roman", serif`;
+        ctx.shadowColor = "rgba(255, 30, 86, 0.85)";
+        ctx.shadowBlur = 10 + 8 * pulse;
+        ctx.fillStyle = "#ff4d79";
+        ctx.fillText("I Love You", centerX, titleY);
+        ctx.restore();
+      }
+
+      function updateAndDrawSparkles() {
+        ctx.save();
+        for (let i = 0; i < sparkles.length; i++) {
+          const sp = sparkles[i];
+          if (!sp.life || sp.life <= 0) {
+            resetSparkle(sp);
+          }
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.life -= 1;
+
+          const fade = Math.max(0, sp.life / sp.maxLife);
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size * fade, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function animate() {
+        tick += 1;
+        ctx.clearRect(0, 0, width, height);
+
+        const pulse = 0.5 + 0.5 * Math.sin(tick * 0.08);
+
+        drawGlow(pulse);
+        drawWords(pulse);
+        updateAndDrawSparkles();
+        drawTitle(pulse);
+
+        animationFrameId = requestAnimationFrame(animate);
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        const isPaused = creditsTrack.classList.toggle("paused");
+        toggleBtn.textContent = isPaused
+          ? "Continuar créditos"
+          : "Pausar créditos";
+      });
+
+      window.addEventListener("resize", resize);
+
+      window.onload = () => {
+        resize();
+        for (let i = 0; i < sparkles.length; i++) {
+          resetSparkle(sparkles[i]);
+          sparkles[i].life = Math.floor(Math.random() * sparkles[i].maxLife);
+        }
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+        }
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
+```
